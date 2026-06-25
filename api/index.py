@@ -31,16 +31,17 @@ def get_fingerprint(request: Request) -> str:
 
 
 def check_admin_auth(request: Request) -> bool:
-    if not ADMIN_PASSWORD:
+    pwd = get_setting("admin_password", "") or ADMIN_PASSWORD
+    if not pwd:
         return True
     cookie_pwd = request.cookies.get("admin_pwd", "")
-    if cookie_pwd == ADMIN_PASSWORD:
+    if cookie_pwd == pwd:
         return True
     header_pwd = request.headers.get("X-Admin-Password", "")
-    if header_pwd == ADMIN_PASSWORD:
+    if header_pwd == pwd:
         return True
     query_pwd = request.query_params.get("pwd", "")
-    if query_pwd == ADMIN_PASSWORD:
+    if query_pwd == pwd:
         return True
     return False
 
