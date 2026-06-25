@@ -6,7 +6,7 @@ load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 
 
 def get_env(key: str, default: str = "") -> str:
-    return os.getenv(key, default)
+    return os.getenv(key, os.getenv(key.lower(), default))
 
 
 # AI Config
