@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBiz AI Toolkit - AI Marketing Assistant for Local Businesses</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--primary:#6C63FF;--primary-dark:#5A52D5;--secondary:#FF6B6B;--bg:#f0f2f5;--card:#fff;--text:#333;--text-light:#666;--border:#e8e8e8;--success:#52c41a;--warning:#faad14}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Roboto',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.header{background:linear-gradient(135deg,var(--primary),#8B5CF6);color:#fff;padding:20px;text-align:center;position:sticky;top:0;z-index:100;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.header h1{font-size:22px;margin-bottom:4px}
+.header p{font-size:13px;opacity:.85}
+.usage-bar{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;font-size:13px}
+.usage-bar .badge{background:rgba(255,255,255,.2);padding:3px 12px;border-radius:20px;cursor:pointer}
+.usage-bar .badge.activated{background:#52c41a}
+.usage-bar .badge:hover{background:rgba(255,255,255,.35)}
+.container{max-width:800px;margin:0 auto;padding:15px}
+.tools-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px}
+.tool-card{background:var(--card);border-radius:12px;padding:16px;cursor:pointer;transition:all .2s;border:2px solid transparent;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tool-card:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.tool-card.active{border-color:var(--primary);box-shadow:0 4px 12px rgba(108,99,255,.25)}
+.tool-card .icon{font-size:32px;margin-bottom:8px}
+.tool-card h3{font-size:15px;margin-bottom:4px}
+.tool-card p{font-size:12px;color:var(--text-light);line-height:1.4}
+.panel{background:var(--card);border-radius:12px;padding:20px;margin-bottom:15px;box-shadow:0 1px 3px rgba(0,0,0,.08);display:none}
+.panel.active{display:block}
+.panel h2{font-size:18px;margin-bottom:15px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;font-weight:600;margin-bottom:5px;color:var(--text)}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;transition:border-color .2s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(108,99,255,.1)}
+.form-group textarea{resize:vertical;min-height:60px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 20px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark);transform:translateY(-1px)}
+.btn-primary:disabled{background:#ccc;cursor:not-allowed;transform:none}
+.btn-block{width:100%;padding:12px}
+.btn-sm{padding:6px 12px;font-size:12px}
+.results{margin-top:20px}
+.result-item{background:#f8f9ff;border:1px solid #e8e8ff;border-radius:10px;padding:15px;margin-bottom:12px;position:relative}
+.result-item h4{font-size:13px;color:var(--primary);margin-bottom:8px}
+.result-item pre{white-space:pre-wrap;word-wrap:break-word;font-family:inherit;font-size:13px;line-height:1.6;color:var(--text)}
+.copy-btn{position:absolute;top:10px;right:10px;background:var(--primary);color:#fff;border:none;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;opacity:.8}
+.copy-btn:hover{opacity:1}
+.copy-btn.copied{background:var(--success)}
+.tips{background:#fffbe6;border:1px solid #ffe58f;border-radius:8px;padding:12px;margin-top:15px}
+.tips h4{color:#faad14;font-size:13px;margin-bottom:6px}
+.tips li{font-size:12px;color:#666;margin-left:15px;line-height:1.8}
+.calendar-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+.calendar-table th{background:var(--primary);color:#fff;padding:8px;text-align:left}
+.calendar-table td{padding:8px;border-bottom:1px solid var(--border)}
+.calendar-table tr:hover{background:#f8f9ff}
+.activity-phase{background:#f0f7ff;border-left:3px solid var(--primary);padding:12px 15px;margin-bottom:10px;border-radius:0 8px 8px 0;transition:all .3s}
+.activity-phase h4{color:var(--primary);margin-bottom:8px;font-size:14px}
+.activity-phase li{font-size:13px;line-height:1.8;margin-left:15px}
+.activity-phase.collapsed .phase-content{max-height:60px;overflow:hidden;position:relative}
+.activity-phase.collapsed .phase-content::after{content:'';position:absolute;bottom:0;left:0;right:0;height:30px;background:linear-gradient(transparent,#f0f7ff)}
+.phase-content{transition:max-height .3s}
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:16px;padding:25px;max-width:400px;width:90%;text-align:center}
+.modal h3{margin-bottom:15px}
+.modal input{width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;text-align:center;font-size:16px;letter-spacing:2px;margin-bottom:15px}
+.modal .btn{margin:0 5px}
+.toast{position:fixed;top:80px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;z-index:300;display:none;animation:fadeInOut 2s}
+@keyframes fadeInOut{0%{opacity:0;transform:translateX(-50%) translateY(-10px)}15%{opacity:1;transform:translateX(-50%) translateY(0)}85%{opacity:1}100%{opacity:0}}
+.loading{display:inline-block;width:16px;height:16px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tag-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{background:#f0f2f5;padding:4px 10px;border-radius:15px;font-size:12px;cursor:pointer;border:1px solid var(--border);transition:all .2s}
+.tag:hover,.tag.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.ai-badge{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;margin-left:8px;vertical-align:middle;letter-spacing:.5px;box-shadow:0 1px 4px rgba(102,126,234,.4)}
+.ai-badge::before{content:'';width:6px;height:6px;background:#fff;border-radius:50%;animation:aiPulse 1.5s ease-in-out infinite}
+@keyframes aiPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.7)}}
+.loading-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,.92);z-index:150;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.loading-overlay.show{display:flex}
+.loading-spinner{width:48px;height:48px;border:4px solid #e8e8ff;border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+.loading-text{font-size:16px;color:var(--text);font-weight:600;min-height:24px}
+.loading-tips{font-size:13px;color:var(--text-light);margin-top:4px;min-height:20px;transition:opacity .3s}
+.loading-progress{width:200px;height:3px;background:#e8e8e8;border-radius:2px;overflow:hidden;margin-top:10px}
+.loading-progress-bar{height:100%;background:linear-gradient(90deg,var(--primary),#8B5CF6);border-radius:2px;width:0;transition:width .3s;animation:progressPulse 2s ease-in-out infinite}
+@keyframes progressPulse{0%{width:10%}50%{width:70%}100%{width:10%}}
+.loading-dots{display:flex;gap:4px;margin-top:12px}
+.loading-dots span{width:8px;height:8px;background:var(--primary);border-radius:50%;animation:dotBounce 1.4s ease-in-out infinite}
+.loading-dots span:nth-child(2){animation-delay:.2s}
+.loading-dots span:nth-child(3){animation-delay:.4s}
+@keyframes dotBounce{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1}}
+.source-tag{display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;margin-left:8px}
+.source-tag.ai{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff}
+.source-tag.template{background:#f0f2f5;color:#999}
+@media(max-width:480px){.tools-grid{grid-template-columns:1fr}.form-row{grid-template-columns:1fr}.container{padding:10px}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>LocalBiz AI Toolkit</h1>
+  <p>AI Marketing Assistant for Local Businesses</p>
+  <div class="usage-bar">
+    <span class="badge" id="usageBadge" onclick="showActivate()">Remaining: Loading...</span>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Tool Selection -->
+  <div class="tools-grid">
+    <div class="tool-card" data-tool="promo" onclick="selectTool('promo')">
+      <div class="icon">📝</div>
+      <h3>Promo Copy</h3>
+      <p>Generate Instagram, TikTok, Google & Facebook copy</p>
+    </div>
+    <div class="tool-card" data-tool="review" onclick="selectTool('review')">
+      <div class="icon">⭐</div>
+      <h3>Review Reply</h3>
+      <p>Generate replies for Google, Yelp & TripAdvisor</p>
+    </div>
+    <div class="tool-card" data-tool="activity" onclick="selectTool('activity')">
+      <div class="icon">🎯</div>
+      <h3>Event Planning</h3>
+      <p>Create complete event plans with timelines</p>
+    </div>
+    <div class="tool-card" data-tool="slogan" onclick="selectTool('slogan')">
+      <div class="icon">💬</div>
+      <h3>Slogan Generator</h3>
+      <p>Generate catchy slogans for your business</p>
+    </div>
+    <div class="tool-card" data-tool="calendar" onclick="selectTool('calendar')">
+      <div class="icon">📅</div>
+      <h3>Content Calendar</h3>
+      <p>Plan 7/14/30 days of social media content</p>
+    </div>
+    <div class="tool-card" data-tool="scripts" onclick="selectTool('scripts')">
+      <div class="icon">🗣️</div>
+      <h3>Engagement Scripts</h3>
+      <p>Generate Facebook, community & DM scripts</p>
+    </div>
+  </div>
+
+  <!-- Common Parameters -->
+  <div class="panel active" id="panelCommon">
+    <h2>Business Info <small style="font-weight:normal;color:#999;font-size:13px">(used by all tools)</small></h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Business Name</label>
+        <input type="text" id="storeName" placeholder="e.g., Joe's Coffee Shop">
+      </div>
+      <div class="form-group">
+        <label>City</label>
+        <input type="text" id="city" placeholder="e.g., New York">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Industry</label>
+        <select id="industry">
+          <option value="Food & Beverage">Food & Beverage</option>
+          <option value="Retail">Retail</option>
+          <option value="Services">Services</option>
+          <option value="Health">Health</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Phone</label>
+        <input type="text" id="phone" placeholder="e.g., (555) 123-4567">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Address</label>
+      <input type="text" id="address" placeholder="e.g., 123 Main St, Suite 100">
+    </div>
+  </div>
+
+  <!-- 1. Promo Copy -->
+  <div class="panel" id="panelPromo">
+    <h2>Promo Copy Generator</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Platform</label>
+        <select id="promoPlatform">
+          <option value="Instagram">Instagram</option>
+          <option value="TikTok">TikTok</option>
+          <option value="Google Business">Google Business</option>
+          <option value="Facebook">Facebook</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Style</label>
+        <select id="promoStyle">
+          <option value="Engaging">Engaging</option>
+          <option value="Professional">Professional</option>
+          <option value="Friendly">Friendly</option>
+          <option value="Humorous">Humorous</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Promotion/Offer <small style="color:#999">(optional)</small></label>
+      <input type="text" id="promoActivity" placeholder="e.g., Grand opening - 20% off everything">
+    </div>
+    <div class="form-group">
+      <label>Unique Features <small style="color:#999">(optional)</small></label>
+      <input type="text" id="promoFeature" placeholder="e.g., Family recipes, cozy atmosphere, live music">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="generate('promo')">Generate Promo Copy</button>
+  </div>
+
+  <!-- 2. Review Reply -->
+  <div class="panel" id="panelReview">
+    <h2>Review Reply Generator</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Platform</label>
+        <select id="reviewPlatform">
+          <option value="Google Reviews">Google Reviews</option>
+          <option value="Yelp">Yelp</option>
+          <option value="TripAdvisor">TripAdvisor</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Review Type</label>
+        <select id="reviewType">
+          <option value="positive">Positive</option>
+          <option value="neutral">Neutral</option>
+          <option value="negative">Negative</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="generate('review')">Generate Reply</button>
+  </div>
+
+  <!-- 3. Event Planning -->
+  <div class="panel" id="panelActivity">
+    <h2>Event Planning</h2>
+    <div class="form-group">
+      <label>Event Type</label>
+      <select id="activityType">
+        <option value="Grand Opening">Grand Opening</option>
+        <option value="Holiday Sale">Holiday Sale</option>
+        <option value="Member Appreciation Day">Member Appreciation Day</option>
+        <option value="Clearance Sale">Clearance Sale</option>
+        <option value="Anniversary Celebration">Anniversary Celebration</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Discount</label>
+        <input type="text" id="activityDiscount" placeholder="e.g., 20% off" value="20% off">
+      </div>
+      <div class="form-group">
+        <label>Min Spend Amount</label>
+        <input type="text" id="activityAmount" placeholder="e.g., $100" value="$100">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Prizes/Giveaways <small style="color:#999">(optional)</small></label>
+      <input type="text" id="activityPrize" placeholder="e.g., Grand Prize: $500 gift card">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="generate('activity')">Generate Event Plan</button>
+  </div>
+
+  <!-- 4. Slogan Generator -->
+  <div class="panel" id="panelSlogan">
+    <h2>Slogan Generator</h2>
+    <p style="color:#999;font-size:13px;margin-bottom:15px">Generate catchy slogans based on your business name and industry</p>
+    <button class="btn btn-primary btn-block" onclick="generate('slogan')">Generate Slogans</button>
+  </div>
+
+  <!-- 5. Content Calendar -->
+  <div class="panel" id="panelCalendar">
+    <h2>Content Calendar</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Platform</label>
+        <select id="calendarPlatform">
+          <option value="Instagram">Instagram</option>
+          <option value="TikTok">TikTok</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Duration</label>
+        <select id="calendarDays">
+          <option value="7">7 Days</option>
+          <option value="14">14 Days</option>
+          <option value="30">30 Days</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="generate('calendar')">Generate Calendar</button>
+  </div>
+
+  <!-- 6. Engagement Scripts -->
+  <div class="panel" id="panelScripts">
+    <h2>Engagement Scripts</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Script Type</label>
+        <select id="scriptType" onchange="updateScenes()">
+          <option value="Facebook Posts">Facebook Posts</option>
+          <option value="Community Messages">Community Messages</option>
+          <option value="Direct Messages">Direct Messages</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Scene</label>
+        <select id="scriptScene">
+          <option value="Daily">Daily</option>
+          <option value="Promotional">Promotional</option>
+          <option value="Review Sharing">Review Sharing</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Promotion/Offer <small style="color:#999">(optional)</small></label>
+      <input type="text" id="scriptActivity" placeholder="e.g., This Saturday - 20% off everything">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="generate('scripts')">Generate Scripts</button>
+  </div>
+
+  <!-- Results -->
+  <div id="resultsContainer"></div>
+</div>
+
+<!-- Activation Modal -->
+<div class="modal-overlay" id="activateModal">
+  <div class="modal">
+    <h3>Activate Unlimited Access</h3>
+    <p style="color:#666;font-size:13px;margin-bottom:15px">Enter your activation code to unlock unlimited usage</p>
+    <input type="text" id="activateCode" placeholder="LBZ-XXXX-XXXX-XXXX" maxlength="19">
+    <div>
+      <button class="btn btn-primary" onclick="doActivate()">Activate</button>
+      <button class="btn" style="background:#f0f0f0" onclick="closeActivate()">Cancel</button>
+    </div>
+    <p style="margin-top:15px;font-size:12px;color:#999">Don't have a code? Purchase on <span style="color:var(--primary);cursor:pointer" onclick="window.open('https://gumroad.com','_blank')">Gumroad</span></p>
+  </div>
+</div>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text" id="loadingText">Generating...</div>
+  <div class="loading-tips" id="loadingTips">Creating your content...</div>
+  <div class="loading-progress"><div class="loading-progress-bar"></div></div>
+  <div class="loading-dots"><span></span><span></span><span></span></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '';
+let currentTool = '';
+let usageInfo = { remaining: 0, activated: false, unlimited: false };
+
+async function init() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const code = urlParams.get('code');
+  if (code) {
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      const fp = urlParams.get('fp');
+      if (fp) headers['X-Fingerprint'] = fp;
+      const res = await fetch(API + '/api/activate', {
+        method: 'POST', headers: headers, body: JSON.stringify({ code })
+      });
+      const data = await res.json();
+      if (data.success) showToast('Activated! Unlimited access unlocked.');
+      window.history.replaceState({}, '', '/');
+    } catch(e) { console.error('Auto-activate failed', e); }
+  }
+  await checkUsage();
+  selectTool('promo');
+}
+
+async function checkUsage() {
+  try {
+    const res = await fetch(API + '/api/usage');
+    const data = await res.json();
+    usageInfo = data;
+    updateUsageBadge();
+  } catch(e) { console.error('Usage check failed', e); }
+}
+
+function updateUsageBadge() {
+  const badge = document.getElementById('usageBadge');
+  if (usageInfo.activated || usageInfo.unlimited) {
+    badge.textContent = 'Activated - Unlimited';
+    badge.className = 'badge activated';
+  } else {
+    badge.textContent = `Free: ${usageInfo.remaining}/${usageInfo.free_limit} today`;
+    badge.className = 'badge';
+  }
+}
+
+function selectTool(tool) {
+  currentTool = tool;
+  document.querySelectorAll('.tool-card').forEach(c => c.classList.remove('active'));
+  document.querySelector(`[data-tool="${tool}"]`).classList.add('active');
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panelCommon').classList.add('active');
+  document.getElementById('panel' + tool.charAt(0).toUpperCase() + tool.slice(1)).classList.add('active');
+}
+
+function getCommonParams() {
+  return {
+    store_name: document.getElementById('storeName').value || 'My Business',
+    city: document.getElementById('city').value || 'Local',
+    industry: document.getElementById('industry').value,
+    phone: document.getElementById('phone').value,
+    address: document.getElementById('address').value,
+  };
+}
+
+const LOADING_TIPS = [
+  'Crafting your content...',
+  'Inspiration is flowing...',
+  'Almost there...',
+  'Creating something special...',
+  'Making it perfect...',
+  'Adding the finishing touches...',
+  'Optimizing for engagement...',
+  'Professional content incoming...',
+];
+
+let loadingTipInterval = null;
+
+function showLoading() {
+  const overlay = document.getElementById('loadingOverlay');
+  overlay.classList.add('show');
+  let tipIdx = 0;
+  document.getElementById('loadingTips').textContent = LOADING_TIPS[0];
+  loadingTipInterval = setInterval(() => {
+    tipIdx = (tipIdx + 1) % LOADING_TIPS.length;
+    const tipEl = document.getElementById('loadingTips');
+    tipEl.style.opacity = '0';
+    setTimeout(() => { tipEl.textContent = LOADING_TIPS[tipIdx]; tipEl.style.opacity = '1'; }, 200);
+  }, 2500);
+}
+
+function hideLoading() {
+  document.getElementById('loadingOverlay').classList.remove('show');
+  if (loadingTipInterval) { clearInterval(loadingTipInterval); loadingTipInterval = null; }
+}
+
+async function generate(tool) {
+  if (!document.getElementById('storeName').value) {
+    showToast('Please enter your business name first');
+    return;
+  }
+
+  const btn = event.target;
+  const origText = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading"></span> Generating...';
+
+  const toolNames = {promo:'Promo Copy',review:'Review Reply',activity:'Event Plan',slogan:'Slogans',calendar:'Content Calendar',scripts:'Scripts'};
+  document.getElementById('loadingText').textContent = `Generating ${toolNames[tool] || 'content'}...`;
+  showLoading();
+
+  const params = { ...getCommonParams() };
+
+  switch(tool) {
+    case 'promo':
+      params.platform = document.getElementById('promoPlatform').value;
+      params.style = document.getElementById('promoStyle').value;
+      params.activity = document.getElementById('promoActivity').value;
+      params.feature = document.getElementById('promoFeature').value;
+      break;
+    case 'review':
+      params.platform = document.getElementById('reviewPlatform').value;
+      params.review_type = document.getElementById('reviewType').value;
+      break;
+    case 'activity':
+      params.activity_type = document.getElementById('activityType').value;
+      params.discount = document.getElementById('activityDiscount').value;
+      params.amount = document.getElementById('activityAmount').value;
+      params.prize_list = document.getElementById('activityPrize').value || 'Gift cards and prizes';
+      break;
+    case 'slogan': break;
+    case 'calendar':
+      params.platform = document.getElementById('calendarPlatform').value;
+      params.days = document.getElementById('calendarDays').value;
+      break;
+    case 'scripts':
+      params.script_type = document.getElementById('scriptType').value;
+      params.scene = document.getElementById('scriptScene').value;
+      params.activity = document.getElementById('scriptActivity').value;
+      break;
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 120000);
+    const res = await fetch(API + '/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tool, params }),
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+
+    if (res.status === 403) {
+      const data = await res.json();
+      if (data.error === 'free_limit_reached') {
+        showActivate();
+        showToast('Daily free limit reached. Please activate for unlimited access.');
+        return;
+      }
+    }
+
+    const data = await res.json();
+    if (data.error && data.error !== 'free_limit_reached') {
+      showToast(data.error);
+      return;
+    }
+
+    await checkUsage();
+    renderResults(tool, data);
+  } catch(e) {
+    if (e.name === 'AbortError') {
+      showToast('Generation timed out. Please try again.');
+    } else {
+      showToast('Generation failed. Please try again.');
+    }
+    console.error(e);
+  } finally {
+    hideLoading();
+    btn.disabled = false;
+    btn.innerHTML = origText;
+  }
+}
+
+function renderResults(tool, data) {
+  const container = document.getElementById('resultsContainer');
+  const isAI = data.source === 'ai';
+  const badge = isAI ? '<span class="ai-badge">AI</span>' : '';
+  let html = `<div class="panel active" style="margin-top:15px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;padding-bottom:10px;border-bottom:1px solid #e8e8e8">
+      <h2 style="margin:0;border:none;padding:0">Results ${badge}</h2>
+      <button class="btn btn-sm" style="background:#f0f0f0;color:#333;font-size:12px" onclick="exportWord()">Export Word</button>
+    </div>`;
+
+  if (tool === 'promo' || tool === 'review' || tool === 'slogan' || tool === 'scripts') {
+    (data.results || []).forEach((text, i) => {
+      html += `<div class="result-item">
+        <h4>Option ${i+1}</h4>
+        <button class="copy-btn" onclick="copyText(this, ${i})">Copy</button>
+        <pre id="resultText${i}">${escapeHtml(text)}</pre>
+      </div>`;
+    });
+  } else if (tool === 'activity') {
+    html += `<h3 style="margin-bottom:15px">${data.name || 'Event Plan'}</h3>`;
+    (data.phases || []).forEach((phase, pi) => {
+      const tasks = phase.tasks || [];
+      const content = tasks.join('\n');
+      const isLong = content.length > 300;
+      html += `<div class="activity-phase">
+        <h4 style="display:flex;align-items:center;justify-content:space-between;cursor:${isLong?'pointer':'default'}" ${isLong ? `onclick="this.parentElement.classList.toggle('collapsed')"` : ''}>
+          ${phase.name}
+          ${isLong ? '<span style="font-size:11px;color:#999;font-weight:normal">Click to expand</span>' : ''}
+        </h4>
+        <ul class="phase-content">`;
+      tasks.forEach(t => { html += `<li>${escapeHtml(t)}</li>`; });
+      html += '</ul></div>';
+    });
+    if (data.budget_items && data.budget_items.length > 0) {
+      html += '<div class="result-item"><h4>Budget Items</h4><pre>' + data.budget_items.join(' | ') + '</pre></div>';
+    }
+  } else if (tool === 'calendar') {
+    html += '<div style="overflow-x:auto"><table class="calendar-table"><tr><th>Day</th><th>Date</th><th>Type</th><th>Best Time</th><th>Title Idea</th></tr>';
+    (data.calendar || []).forEach(day => {
+      html += `<tr>
+        <td>${escapeHtml(day.date || '')}</td>
+        <td>${escapeHtml(day.weekday || '')}</td>
+        <td>${escapeHtml(day.content_type || '')}</td>
+        <td>${escapeHtml(day.best_time || '')}</td>
+        <td>${escapeHtml(day.title_suggestion || '')}</td>
+      </tr>`;
+    });
+    html += '</table></div>';
+  }
+
+  if (data.tips && data.tips.length > 0) {
+    html += '<div class="tips"><h4>Tips</h4><ul>';
+    data.tips.forEach(t => { html += `<li>${t}</li>`; });
+    html += '</ul></div>';
+  }
+
+  html += '</div>';
+  container.innerHTML = html;
+  container._lastData = data;
+  container._lastTool = tool;
+  container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  const ok = document.execCommand('copy');
+  document.body.removeChild(ta);
+  return ok;
+}
+
+function copyText(btn, index) {
+  const text = document.getElementById('resultText' + index).textContent;
+  const done = () => {
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done);
+  } else {
+    fallbackCopy(text) ? done() : showToast('Copy failed. Please copy manually.');
+  }
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function exportWord() {
+  const container = document.getElementById('resultsContainer');
+  const data = container._lastData;
+  const tool = container._lastTool;
+  if (!data) { showToast('No content to export'); return; }
+
+  const toolNames = {promo:'Promotional Copy',review:'Review Reply',activity:'Event Plan',slogan:'Slogans',calendar:'Content Calendar',scripts:'Engagement Scripts'};
+  const title = toolNames[tool] || 'Generated Content';
+  const storeName = document.getElementById('storeName').value || 'My Business';
+  const isAI = data.source === 'ai';
+
+  let bodyHtml = `<h1>${title}</h1><p style="color:#888;font-size:12px">Business: ${escapeHtml(storeName)} | Source: ${isAI ? 'AI Generated' : 'Template'} | Date: ${new Date().toLocaleString()}</p><hr>`;
+
+  if (tool === 'promo' || tool === 'review' || tool === 'slogan' || tool === 'scripts') {
+    (data.results || []).forEach((text, i) => {
+      bodyHtml += `<h2>Option ${i+1}</h2><div style="white-space:pre-wrap;margin-bottom:20px">${escapeHtml(text)}</div>`;
+    });
+  } else if (tool === 'activity') {
+    bodyHtml += `<h2>${escapeHtml(data.name || 'Event Plan')}</h2>`;
+    (data.phases || []).forEach(phase => {
+      bodyHtml += `<h3>${escapeHtml(phase.name)}</h3><ul>`;
+      (phase.tasks || []).forEach(t => { bodyHtml += `<li>${escapeHtml(t)}</li>`; });
+      bodyHtml += '</ul>';
+    });
+    if (data.budget_items && data.budget_items.length) {
+      bodyHtml += `<h3>Budget Items</h3><p>${data.budget_items.join(' | ')}</p>`;
+    }
+  } else if (tool === 'calendar') {
+    bodyHtml += '<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%"><tr><th>Day</th><th>Date</th><th>Type</th><th>Best Time</th><th>Title</th></tr>';
+    (data.calendar || []).forEach(day => {
+      bodyHtml += `<tr><td>${escapeHtml(day.date||'')}</td><td>${escapeHtml(day.weekday||'')}</td><td>${escapeHtml(day.content_type||'')}</td><td>${escapeHtml(day.best_time||'')}</td><td>${escapeHtml(day.title_suggestion||'')}</td></tr>`;
+    });
+    bodyHtml += '</table>';
+  }
+
+  if (data.tips && data.tips.length) {
+    bodyHtml += '<h3>Tips</h3><ul>';
+    data.tips.forEach(t => { bodyHtml += `<li>${t}</li>`; });
+    bodyHtml += '</ul>';
+  }
+
+  const htmlContent = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>body{font-family:'Segoe UI',sans-serif;padding:20px;line-height:1.8}h1{color:#6C63FF}h2{color:#333;margin-top:20px}h3{color:#555}table{margin:10px 0}th{background:#6C63FF;color:#fff;padding:8px}td{padding:6px 8px}</style></head><body>${bodyHtml}</body></html>`;
+
+  const blob = new Blob(['﻿' + htmlContent], { type: 'application/msword' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${storeName}_${title}_${new Date().toISOString().slice(0,10)}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Word document downloaded');
+}
+
+function showActivate() { document.getElementById('activateModal').classList.add('show'); }
+function closeActivate() { document.getElementById('activateModal').classList.remove('show'); }
+
+async function doActivate() {
+  const code = document.getElementById('activateCode').value.trim();
+  if (!code) { showToast('Please enter activation code'); return; }
+  try {
+    const res = await fetch(API + '/api/activate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code })
+    });
+    const data = await res.json();
+    showToast(data.message);
+    if (data.success) { closeActivate(); await checkUsage(); }
+  } catch(e) { showToast('Activation failed. Please try again.'); }
+}
+
+function updateScenes() {
+  const type = document.getElementById('scriptType').value;
+  const sceneSelect = document.getElementById('scriptScene');
+  const scenes = {
+    'Facebook Posts': ['Daily', 'Promotional', 'Review Sharing'],
+    'Community Messages': ['Welcome', 'Promotion', 'Engagement'],
+    'Direct Messages': ['First Contact', 'Follow Up', 'Customer Retention'],
+  };
+  sceneSelect.innerHTML = (scenes[type] || []).map(s => `<option value="${s}">${s}</option>`).join('');
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.style.display = 'block';
+  setTimeout(() => { toast.style.display = 'none'; }, 2000);
+}
+
+document.getElementById('activateModal').addEventListener('click', function(e) {
+  if (e.target === this) closeActivate();
+});
+
+init();
+</script>
+</body>
+</html>
