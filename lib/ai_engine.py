@@ -120,11 +120,13 @@ def get_ai_config() -> dict:
         api_key = get_setting("openai_api_key", "") or OPENAI_API_KEY
         base_url = get_setting("openai_base_url", "") or OPENAI_BASE_URL
         model = get_setting("openai_model", "") or OPENAI_MODEL
+        timeout = int(get_setting("ai_timeout", "60"))
     except Exception:
         api_key = OPENAI_API_KEY
         base_url = OPENAI_BASE_URL
         model = OPENAI_MODEL
-    return {"api_key": api_key, "base_url": base_url, "model": model}
+        timeout = 60
+    return {"api_key": api_key, "base_url": base_url, "model": model, "timeout": timeout}
 
 
 def build_prompt(tool_type: str, params: dict) -> str:
@@ -142,6 +144,7 @@ def call_openai(prompt: str) -> tuple[bool, str, str]:
     api_key = config["api_key"]
     base_url = config["base_url"].rstrip("/")
     model = config["model"]
+    timeout = config["timeout"]
 
     if not api_key:
         return False, "", "OpenAI API Key not configured"
@@ -162,7 +165,7 @@ def call_openai(prompt: str) -> tuple[bool, str, str]:
     }
 
     try:
-        with httpx.Client(timeout=60) as client:
+        with httpx.Client(timeout=timeout) as client:
             resp = client.post(url, headers=headers, json=payload)
             resp.raise_for_status()
             data = resp.json()

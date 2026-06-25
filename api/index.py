@@ -169,7 +169,7 @@ async def admin_settings(request: Request):
     settings = get_all_settings()
     def val(key, default=""):
         return settings.get(key, default)
-    html = ADMIN_SETTINGS_HTML.replace("{{openai_api_key}}", val('openai_api_key')).replace("{{openai_base_url}}", val('openai_base_url', 'https://api.openai.com/v1')).replace("{{openai_model}}", val('openai_model', 'gpt-4o-mini')).replace("{{claim_secret}}", val('claim_secret', '')).replace("{{admin_password}}", val('admin_password', ''))
+    html = ADMIN_SETTINGS_HTML.replace("{{openai_api_key}}", val('openai_api_key')).replace("{{openai_base_url}}", val('openai_base_url', 'https://api.openai.com/v1')).replace("{{openai_model}}", val('openai_model', 'gpt-4o-mini')).replace("{{ai_timeout}}", val('ai_timeout', '60')).replace("{{claim_secret}}", val('claim_secret', '')).replace("{{admin_password}}", val('admin_password', ''))
     return HTMLResponse(html)
 
 
@@ -178,7 +178,7 @@ async def save_settings(request: Request):
     try:
         body = await request.json()
         for key, value in body.items():
-            if key in ["ai_provider", "openai_api_key", "openai_base_url", "openai_model", "claim_secret", "admin_password"]:
+            if key in ["ai_provider", "openai_api_key", "openai_base_url", "openai_model", "ai_timeout", "claim_secret", "admin_password"]:
                 set_setting(key, str(value))
         return JSONResponse({"success": True, "message": "Settings saved successfully"})
     except Exception as e:
@@ -370,10 +370,17 @@ body{font-family:system-ui;max-width:800px;margin:40px auto;padding:20px;backgro
             <input type="text" id="openai_base_url" value="{{openai_base_url}}" placeholder="https://api.openai.com/v1">
         </div>
     </div>
-    <div class="form-group">
-        <label>Model Name</label>
-        <input type="text" id="openai_model" value="{{openai_model}}" placeholder="gpt-4o-mini">
-        <small>Recommended: gpt-4o-mini (cheap), gpt-4o (high quality)</small>
+    <div class="form-row">
+        <div class="form-group">
+            <label>Model Name</label>
+            <input type="text" id="openai_model" value="{{openai_model}}" placeholder="gpt-4o-mini">
+            <small>Recommended: gpt-4o-mini (cheap), gpt-4o (high quality)</small>
+        </div>
+        <div class="form-group">
+            <label>Timeout (seconds)</label>
+            <input type="number" id="ai_timeout" value="{{ai_timeout}}" placeholder="60" min="10" max="300">
+            <small>API request timeout, default 60 seconds</small>
+        </div>
     </div>
 </div>
 <div class="card">
@@ -400,7 +407,7 @@ body{font-family:system-ui;max-width:800px;margin:40px auto;padding:20px;backgro
 <script>
 function showToast(msg,type){const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+(type||'success');t.style.display='block';setTimeout(()=>t.style.display='none',3000)}
 async function saveSettings(){
-    const data={ai_provider:'openai',openai_api_key:document.getElementById('openai_api_key').value,openai_base_url:document.getElementById('openai_base_url').value,openai_model:document.getElementById('openai_model').value,claim_secret:document.getElementById('claim_secret').value,admin_password:document.getElementById('admin_password').value};
+    const data={ai_provider:'openai',openai_api_key:document.getElementById('openai_api_key').value,openai_base_url:document.getElementById('openai_base_url').value,openai_model:document.getElementById('openai_model').value,ai_timeout:document.getElementById('ai_timeout').value,claim_secret:document.getElementById('claim_secret').value,admin_password:document.getElementById('admin_password').value};
     try{const res=await fetch('/api/admin/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await res.json();showToast(result.message,result.success?'success':'error')}catch(e){showToast('Save failed: '+e.message,'error')}
 }
 async function testAI(btn){const orig=btn.textContent;btn.disabled=true;btn.textContent='Testing...';try{const res=await fetch('/api/admin/test-ai',{method:'POST'});const result=await res.json();if(result.success){alert('AI Connected!\\nModel: '+result.model+'\\nGenerated '+result.chars+' characters')}else{alert('AI Failed: '+result.message)}}catch(e){alert('Test failed: '+e.message)}finally{btn.disabled=false;btn.textContent=orig}}
